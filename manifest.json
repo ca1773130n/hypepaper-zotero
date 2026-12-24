@@ -1,0 +1,20 @@
+{
+  "manifest_version": 2,
+  "name": "HypePaper: paper summary and code",
+  "version": "1.0.0",
+  "description": "For an arXiv paper in your library: what it does in one sentence, its code, and a link to its full analysis on HypePaper.",
+  "author": "HypePaper",
+  "homepage_url": "https://hypepaper.app/?utm_source=zotero&utm_medium=plugin&utm_campaign=zotero-plugin",
+  "icons": {
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "applications": {
+    "zotero": {
+      "id": "zotero@hypepaper.app",
+      "update_url": "https://raw.githubusercontent.com/ca1773130n/hypepaper-zotero/main/updates.json",
+      "strict_min_version": "7.0",
+      "strict_max_version": "11.*"
+    }
+  }
+}

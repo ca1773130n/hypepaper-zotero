@@ -1,0 +1,130 @@
+// One section in Zotero's item pane, shown only for items with an arXiv number.
+/* global Zotero, Services */
+const ALLOWED = 'extensions.hypepaper.allowed';
+const TEXT = {
+  en: {
+    read: 'Read the full analysis', code: 'Code', stars: 'stars',
+    ask: 'To show a summary and code here, HypePaper receives the arXiv number of each paper you select. Nothing else in your library is sent.',
+    allow: 'Turn on',
+    none: 'HypePaper does not have this paper yet.',
+  },
+  ko: {
+    read: '전체 분석 읽기', code: '코드', stars: '스타',
+    ask: '여기에 요약과 코드를 보여 드리려면, 선택한 논문의 arXiv 번호를 HypePaper가 받아야 해요. 라이브러리의 다른 내용은 보내지 않아요.',
+    allow: '켜기',
+    none: '이 논문은 아직 HypePaper에 없어요.',
+  },
+  ja: {
+    read: '分析の全文を読む', code: 'コード', stars: 'スター',
+    ask: 'ここに要約とコードを表示するため、選択した論文の arXiv 番号を HypePaper に送信します。ライブラリのほかの内容は送信しません。',
+    allow: '有効にする',
+    none: 'この論文はまだ HypePaper にありません。',
+  },
+  zh: {
+    read: '阅读完整分析', code: '代码', stars: '星标',
+    ask: '要在这里显示摘要和代码，HypePaper 需要接收你选中的论文的 arXiv 编号。不会发送文献库中的其他内容。',
+    allow: '开启',
+    none: 'HypePaper 暂未收录这篇论文。',
+  },
+};
+const cache = new Map();
+let paneID;
+
+function arxivId(item) {
+  if (!item?.isRegularItem()) return null;
+  const fields = ['archiveID', 'DOI', 'url', 'extra'].map((f) => item.getField(f)).join('\n');
+  return fields.match(/arxiv(?:\.org\/(?:abs|pdf|html)\/|[.:]\s*)(\d{4}\.\d{4,5})(?!\d)/i)?.[1] ?? null;
+}
+
+async function lookup(id) {
+  if (cache.has(id)) return cache.get(id);
+  // Only the arXiv number is sent: no cookies, no title, no identifier.
+  const r = await Zotero.HTTP.request('GET', `https://api.hypepaper.app/api/v1/papers/public/${id}`, {
+    responseType: 'json', successCodes: [200, 404], timeout: 20000, errorDelayMax: 0,
+  });
+  const paper = r.status === 200 ? r.response : null;
+  cache.set(id, paper);
+  return paper;
+}
+
+function draw(body, paper, t) {
+  const doc = body.ownerDocument;
+  const add = (tag, text, style = '') => {
+    const node = doc.createElementNS('http://www.w3.org/1999/xhtml', tag);
+    node.style.cssText = style;
+    node.textContent = text;
+    body.append(node);
+    return node;
+  };
+  const link = (url, text, style = '') => {
+    const a = add('a', text, `display:block;margin:0 0 .4em;cursor:pointer;color:var(--accent-blue);${style}`);
+    a.href = url;
+    a.addEventListener('click', (e) => { e.preventDefault(); Zotero.launchURL(url); });
+  };
+  if (paper.quick_summary) add('p', paper.quick_summary, 'margin:0 0 .6em;line-height:1.45;user-select:text');
+  if (paper.analysis_languages?.length) {
+    link(`https://hypepaper.app/papers/${encodeURIComponent(paper.id)}?utm_source=zotero&utm_medium=plugin&utm_campaign=zotero-plugin`,
+      t.read, 'font-weight:600');
+  }
+  if (paper.github_stars > 0 && /^https:\/\/github\.com\//.test(paper.github_url ?? '')) {
+    link(paper.github_url, `${t.code} · ${paper.github_stars.toLocaleString()} ${t.stars}`);
+  }
+}
+
+async function render({ body, item, setSectionSummary }) {
+  const id = arxivId(item);
+  body.dataset.paper = id ?? '';
+  body.replaceChildren();
+  setSectionSummary('');
+  if (!id) return;
+  const t = TEXT[Zotero.locale.slice(0, 2)] ?? TEXT.en;
+  if (!Zotero.Prefs.get(ALLOWED, true)) {
+    const doc = body.ownerDocument;
+    const p = doc.createElementNS('http://www.w3.org/1999/xhtml', 'p');
+    p.textContent = t.ask;
+    p.style.cssText = 'margin:0 0 .6em;line-height:1.45';
+    const button = doc.createElementNS('http://www.w3.org/1999/xhtml', 'button');
+    button.textContent = t.allow;
+    button.addEventListener('click', () => {
+      Zotero.Prefs.set(ALLOWED, true, true);
+      render({ body, item, setSectionSummary }).catch(Zotero.logError);
+    });
+    body.append(p, button);
+    return;
+  }
+  const paper = await lookup(id);
+  // Another paper may have been selected while this one was loading.
+  if (body.dataset.paper !== id) return;
+  body.replaceChildren();
+  draw(body, paper ?? { quick_summary: t.none }, t);
+}
+
+function onMainWindowLoad({ window }) {
+  window.MozXULElement.insertFTLIfNeeded('hypepaper.ftl');
+}
+
+function onMainWindowUnload({ window }) {
+  window.document.querySelector('[href="hypepaper.ftl"]')?.remove();
+}
+
+function startup({ id, rootURI }) {
+  for (const window of Zotero.getMainWindows()) onMainWindowLoad({ window });
+  const icon = `${rootURI}icons/icon16.svg`;
+  paneID = Zotero.ItemPaneManager.registerSection({
+    paneID: 'hypepaper',
+    pluginID: id,
+    header: { l10nID: 'hypepaper-header', icon },
+    sidenav: { l10nID: 'hypepaper-sidenav', icon: `${rootURI}icons/icon20.svg` },
+    onItemChange: ({ item, setEnabled }) => setEnabled(!!arxivId(item)),
+    onRender: () => {},
+    onAsyncRender: (props) => render(props).catch(Zotero.logError),
+  });
+}
+
+function shutdown() {
+  if (paneID) Zotero.ItemPaneManager.unregisterSection(paneID);
+  for (const window of Zotero.getMainWindows()) onMainWindowUnload({ window });
+}
+
+function install() {}
+function uninstall() {}
