@@ -3,8 +3,8 @@
     "zotero@hypepaper.app": {
       "updates": [
         {
-          "version": "1.0.1",
-          "update_link": "https://github.com/ca1773130n/hypepaper-zotero/releases/download/v1.0.1/hypepaper-zotero-1.0.1.xpi",
+          "version": "1.0.2",
+          "update_link": "https://github.com/ca1773130n/hypepaper-zotero/releases/download/v1.0.2/hypepaper-zotero-1.0.2.xpi",
           "applications": {
             "zotero": {
               "strict_min_version": "7.0",

@@ -16,7 +16,7 @@ Tested on Zotero 7.0.15 and 11.0 for macOS. Zotero installs new versions by itse
 
 ## What you see
 
-- The summary, when HypePaper has the paper. Summaries are in English.
+- The summary, when HypePaper has the paper. In Chinese, Japanese and Korean it is shown in your language when the analysis has been translated, otherwise in English.
 - The code link, when HypePaper knows a GitHub repository with stars.
 - Nothing for items without an arXiv number. The section is hidden.
 
@@ -24,7 +24,7 @@ The buttons and notes are in English, Korean, Japanese and Chinese, following Zo
 
 ## What is sent
 
-Nothing until you click **Turn on**. After that, the arXiv number of each paper you select goes to `api.hypepaper.app`. Titles, notes, files and the rest of your library are not sent.
+Nothing until you click **Turn on**. After that, the arXiv number of each paper you select goes to `api.hypepaper.app`, with your Zotero language when it is Chinese, Japanese or Korean. Titles, notes, files and the rest of your library are not sent.
 
 ## Price and license
 
@@ -48,6 +48,6 @@ Questions: support@hypepaper.app
 
 **说明**
 
-- 摘要目前只有英文，界面文字支持中文。
-- 点击「开启」之前不会发送任何内容。开启后，只会把你选中的论文的 arXiv 编号发送到 `api.hypepaper.app`，不会发送标题、笔记、文件等其他内容。
+- 论文分析已有中文翻译时，摘要显示中文；否则显示英文。界面文字支持中文。
+- 点击「开启」之前不会发送任何内容。开启后，只会把你选中的论文的 arXiv 编号和 Zotero 的界面语言发送到 `api.hypepaper.app`，不会发送标题、笔记、文件等其他内容。
 - 免费，查看摘要和链接无需注册。源码采用 [MIT 许可证](LICENSE)。

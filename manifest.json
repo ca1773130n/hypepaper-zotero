@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "HypePaper: paper summary and code",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "For an arXiv paper in your library: what it does in one sentence, its code, and a link to its full analysis on HypePaper.",
   "author": "HypePaper",
   "homepage_url": "https://hypepaper.app/?utm_source=zotero&utm_medium=plugin&utm_campaign=zotero-plugin",
