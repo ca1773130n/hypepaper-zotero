@@ -7,24 +7,28 @@ const TEXT = {
     ask: 'To show a summary and code here, HypePaper receives the arXiv number of each paper you select. Nothing else in your library is sent.',
     allow: 'Turn on',
     none: 'HypePaper does not have this paper yet.',
+    busy: 'HypePaper did not answer. Select the paper again in a little while.',
   },
   ko: {
     read: '전체 분석 읽기', code: '코드', stars: '스타',
     ask: '여기에 요약과 코드를 보여 드리려면, 선택한 논문의 arXiv 번호를 HypePaper가 받아야 해요. 라이브러리의 다른 내용은 보내지 않아요.',
     allow: '켜기',
     none: '이 논문은 아직 HypePaper에 없어요.',
+    busy: 'HypePaper에서 답을 받지 못했어요. 잠시 뒤 논문을 다시 선택해 주세요.',
   },
   ja: {
     read: '分析の全文を読む', code: 'コード', stars: 'スター',
     ask: 'ここに要約とコードを表示するため、選択した論文の arXiv 番号を HypePaper に送信します。ライブラリのほかの内容は送信しません。',
     allow: '有効にする',
     none: 'この論文はまだ HypePaper にありません。',
+    busy: 'HypePaper から応答がありませんでした。しばらくしてから論文を選び直してください。',
   },
   zh: {
     read: '阅读完整分析', code: '代码', stars: '星标',
     ask: '要在这里显示摘要和代码，HypePaper 需要接收你选中的论文的 arXiv 编号。不会发送文献库中的其他内容。',
     allow: '开启',
     none: 'HypePaper 暂未收录这篇论文。',
+    busy: 'HypePaper 暂时没有响应，请稍后重新选中这篇论文。',
   },
 };
 const cache = new Map();
@@ -63,7 +67,11 @@ function draw(body, paper, t) {
   };
   if (paper.quick_summary) add('p', paper.quick_summary, 'margin:0 0 .6em;line-height:1.45;user-select:text');
   if (paper.analysis_languages?.length) {
-    link(`https://hypepaper.app/papers/${encodeURIComponent(paper.id)}?utm_source=zotero&utm_medium=plugin&utm_campaign=zotero-plugin`,
+    // The analysis in the reader's language when it exists, else in English (which has no language in its address).
+    const lang = Zotero.locale.slice(0, 2);
+    const code = lang === 'zh' ? 'zh-Hans' : lang;
+    const path = code !== 'en' && paper.analysis_languages.includes(code) ? `/${code}` : '';
+    link(`https://hypepaper.app/analyses/${encodeURIComponent(paper.id)}${path}?utm_source=zotero&utm_medium=plugin&utm_campaign=zotero-plugin`,
       t.read, 'font-weight:600');
   }
   if (paper.github_stars > 0 && /^https:\/\/github\.com\//.test(paper.github_url ?? '')) {
@@ -92,11 +100,19 @@ async function render({ body, item, setSectionSummary }) {
     body.append(p, button);
     return;
   }
-  const paper = await lookup(id);
+  let paper;
+  let missing = t.none;
+  try {
+    paper = await lookup(id);
+  } catch (e) {
+    // A refused or failed call (rate limit, no network) is not cached, so selecting the paper again retries it.
+    Zotero.logError(e);
+    missing = t.busy;
+  }
   // Another paper may have been selected while this one was loading.
   if (body.dataset.paper !== id) return;
   body.replaceChildren();
-  draw(body, paper ?? { quick_summary: t.none }, t);
+  draw(body, paper ?? { quick_summary: missing }, t);
 }
 
 function onMainWindowLoad({ window }) {
