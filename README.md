@@ -12,7 +12,7 @@ See what a paper does without leaving your library. Select an arXiv paper in Zot
 2. In Zotero, open **Tools → Plugins**, click the gear, and choose **Install Plugin From File…**.
 3. Select an arXiv paper and click **Turn on** in the HypePaper section.
 
-Tested on Zotero 7.0.15 and 11.0 for macOS. Zotero installs new versions by itself.
+Version 1.0.2 is tested on Zotero 11.0 for macOS. Version 1.0.0 was also tested on Zotero 7.0.15. Zotero installs new versions by itself.
 
 ## What you see
 
@@ -44,7 +44,7 @@ Questions: support@hypepaper.app
 2. 在 Zotero 中打开「工具 → 插件」，点击齿轮图标，选择从文件安装插件。
 3. 选中一篇 arXiv 论文，在 HypePaper 栏目中点击「开启」。
 
-已在 macOS 版 Zotero 7.0.15 和 11.0 上测试。
+1.0.2 版已在 macOS 版 Zotero 11.0 上测试；1.0.0 版也在 Zotero 7.0.15 上测试过。
 
 **说明**
 
