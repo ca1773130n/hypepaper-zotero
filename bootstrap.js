@@ -3,29 +3,29 @@
 const ALLOWED = 'extensions.hypepaper.allowed';
 const TEXT = {
   en: {
-    read: 'Read the full analysis', code: 'Code', stars: 'stars',
-    ask: 'To show a summary and code here, HypePaper receives the arXiv number of each paper you select. Nothing else in your library is sent.',
+    read: 'Read the full analysis', code: 'Code', stars: 'stars', newer: 'Newer papers like this one',
+    ask: 'To show a summary, code and newer papers here, HypePaper receives the arXiv number of each paper you select. Nothing else in your library is sent.',
     allow: 'Turn on',
     none: 'HypePaper does not have this paper yet.',
     busy: 'HypePaper did not answer. Select the paper again in a little while.',
   },
   ko: {
-    read: '전체 분석 읽기', code: '코드', stars: '스타',
-    ask: '여기에 요약과 코드를 보여 드리려면, 선택한 논문의 arXiv 번호와 Zotero 언어를 HypePaper가 받아야 해요. 라이브러리의 다른 내용은 보내지 않아요.',
+    read: '전체 분석 읽기', code: '코드', stars: '스타', newer: '나중에 나온 비슷한 논문',
+    ask: '여기에 요약, 코드, 비슷한 논문을 보여 드리려면, 선택한 논문의 arXiv 번호와 Zotero 언어를 HypePaper가 받아야 해요. 라이브러리의 다른 내용은 보내지 않아요.',
     allow: '켜기',
     none: '이 논문은 아직 HypePaper에 없어요.',
     busy: 'HypePaper에서 답을 받지 못했어요. 잠시 뒤 논문을 다시 선택해 주세요.',
   },
   ja: {
-    read: '分析の全文を読む', code: 'コード', stars: 'スター',
-    ask: 'ここに要約とコードを表示するため、選択した論文の arXiv 番号と Zotero の表示言語を HypePaper に送信します。ライブラリのほかの内容は送信しません。',
+    read: '分析の全文を読む', code: 'コード', stars: 'スター', newer: 'この後に出た似ている論文',
+    ask: 'ここに要約、コード、似ている論文を表示するため、選択した論文の arXiv 番号と Zotero の表示言語を HypePaper に送信します。ライブラリのほかの内容は送信しません。',
     allow: '有効にする',
     none: 'この論文はまだ HypePaper にありません。',
     busy: 'HypePaper から応答がありませんでした。しばらくしてから論文を選び直してください。',
   },
   zh: {
-    read: '阅读完整分析', code: '代码', stars: '星标',
-    ask: '要在这里显示摘要和代码，HypePaper 需要接收你选中的论文的 arXiv 编号和 Zotero 的界面语言。不会发送文献库中的其他内容。',
+    read: '阅读完整分析', code: '代码', stars: '星标', newer: '之后发表的相似论文',
+    ask: '要在这里显示摘要、代码和相似论文，HypePaper 需要接收你选中的论文的 arXiv 编号和 Zotero 的界面语言。不会发送文献库中的其他内容。',
     allow: '开启',
     none: 'HypePaper 暂未收录这篇论文。',
     busy: 'HypePaper 暂时没有响应，请稍后重新选中这篇论文。',
@@ -33,7 +33,10 @@ const TEXT = {
 };
 // How to tell that a text is already written in the reader's language.
 const SCRIPT = { ko: /[가-힣]/, ja: /[ぁ-んァ-ヶ]/, 'zh-Hans': /[一-鿿]/ };
+const API = 'https://api.hypepaper.app/api/v1/papers/public/';
+const UTM = 'utm_source=zotero&utm_medium=plugin&utm_campaign=zotero-plugin';
 const cache = new Map();
+const newerCache = new Map();
 let paneID;
 
 // The language code HypePaper uses for Zotero's language. Traditional Chinese readers get the simplified text.
@@ -65,7 +68,7 @@ async function lookup(id) {
   // Only the arXiv number and, for a translated summary, the language are sent: no cookies, no title, no identifier.
   const code = language();
   const query = SCRIPT[code] ? `?language=${code}` : '';
-  const r = await Zotero.HTTP.request('GET', `https://api.hypepaper.app/api/v1/papers/public/${id}${query}`, {
+  const r = await Zotero.HTTP.request('GET', `${API}${id}${query}`, {
     responseType: 'json', successCodes: [200, 404], timeout: 20000, errorDelayMax: 0,
   });
   const paper = r.status === 200 ? r.response : null;
@@ -73,7 +76,25 @@ async function lookup(id) {
   return paper;
 }
 
-function draw(body, paper, t) {
+// Up to three similar papers that came out after this one, newest first. The same arXiv number is sent, nothing else.
+async function newerPapers(id, paper) {
+  if (newerCache.has(id)) return newerCache.get(id);
+  const r = await Zotero.HTTP.request('GET', `${API}${id}?signals=1`, {
+    responseType: 'json', timeout: 20000, errorDelayMax: 0,
+  });
+  const key = (title) => title.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const seen = new Set([key(paper.title ?? '')]);
+  const list = (r.response?.similar_papers ?? [])
+    .filter((p) => p.id && p.title && paper.published_date && p.published_date > paper.published_date)
+    .sort((a, b) => (a.published_date < b.published_date ? 1 : -1))
+    .filter((p) => !seen.has(key(p.title)) && seen.add(key(p.title)))
+    .slice(0, 3);
+  // A list the server is still preparing is asked for again next time.
+  if (!r.response?.similar_pending) newerCache.set(id, list);
+  return list;
+}
+
+function draw(body, paper, t, newer = []) {
   const doc = body.ownerDocument;
   const add = (tag, text, style = '') => {
     const node = doc.createElementNS('http://www.w3.org/1999/xhtml', tag);
@@ -93,11 +114,17 @@ function draw(body, paper, t) {
   if (paper.analysis_languages?.length) {
     // The analysis in the reader's language when it exists, else in English (which has no language in its address).
     const path = code !== 'en' && paper.analysis_languages.includes(code) ? `/${code}` : '';
-    link(`https://hypepaper.app/analyses/${encodeURIComponent(paper.id)}${path}?utm_source=zotero&utm_medium=plugin&utm_campaign=zotero-plugin`,
+    link(`https://hypepaper.app/analyses/${encodeURIComponent(paper.id)}${path}?${UTM}`,
       t.read, 'font-weight:600');
   }
   if (paper.github_stars > 0 && /^https:\/\/github\.com\//.test(paper.github_url ?? '')) {
     link(paper.github_url, `${t.code} · ${paper.github_stars.toLocaleString()} ${t.stars}`);
+  }
+  if (newer.length) {
+    add('p', t.newer, 'margin:.8em 0 .4em;font-weight:600');
+    for (const p of newer) {
+      link(`https://hypepaper.app/papers/${encodeURIComponent(p.id)}?${UTM}&utm_content=newer`, `${p.title} (${p.published_date.slice(0, 4)})`);
+    }
   }
 }
 
@@ -135,6 +162,12 @@ async function render({ body, item, setSectionSummary }) {
   if (body.dataset.paper !== id) return;
   body.replaceChildren();
   draw(body, paper ?? { quick_summary: missing }, t);
+  if (!paper) return;
+  // The summary is already on screen. If this second call fails, the list is left out.
+  const newer = await newerPapers(id, paper).catch((e) => { Zotero.logError(e); return []; });
+  if (!newer.length || body.dataset.paper !== id) return;
+  body.replaceChildren();
+  draw(body, paper, t, newer);
 }
 
 function onMainWindowLoad({ window }) {
