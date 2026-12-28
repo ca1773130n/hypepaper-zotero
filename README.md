@@ -18,6 +18,7 @@ Version 1.1.0 is tested on Zotero 11.0 for macOS. Version 1.0.0 was also tested 
 
 - The summary, when HypePaper has the paper. In Chinese, Japanese and Korean it is shown in your language when the analysis has been translated, otherwise in English.
 - The code link, when HypePaper knows a GitHub repository with stars.
+  Before you build on that code, check what its licence allows: [a guide to the licences of paper code](https://blog.hypepaper.app/articles/paper-code-licence-guide).
 - Up to three newer papers like the one you selected, each with a link to its page on HypePaper.
 - Nothing for items without an arXiv number. The section is hidden.
 
@@ -51,5 +52,6 @@ Questions: support@hypepaper.app
 
 - 最多列出三篇之后发表的相似论文，点击即可在 HypePaper 上打开。
 - 论文分析已有中文翻译时，摘要显示中文；否则显示英文。界面文字支持中文。
+- 想在自己的项目里使用论文代码？先看看许可证允许什么：[论文代码许可证指南](https://blog.hypepaper.app/articles/paper-code-licence-guide/zh-Hans)。
 - 点击「开启」之前不会发送任何内容。开启后，只会把你选中的论文的 arXiv 编号和 Zotero 的界面语言发送到 `api.hypepaper.app`，不会发送标题、笔记、文件等其他内容。
 - 免费，查看摘要和链接无需注册。源码采用 [MIT 许可证](LICENSE)。
