@@ -1,6 +1,6 @@
 # HypePaper for Zotero
 
-See what a paper does without leaving your library. Select an arXiv paper in Zotero and the item pane shows a short summary, a link to its code, and a link to the full analysis on [HypePaper](https://hypepaper.app/?utm_source=zotero&utm_medium=readme&utm_campaign=zotero-plugin).
+See what a paper does without leaving your library. Select an arXiv paper in Zotero and the item pane shows a short summary, a link to its code, and a link to the full analysis on [HypePaper](https://hypepaper.app/?utm_source=zotero&utm_medium=readme&utm_campaign=zotero-plugin), your first academic research assistant.
 
 [中文说明](#中文说明)
 
